@@ -78,9 +78,9 @@ export function DiscoverPage({ onNavigate }) {
   return (
     <div className="space-y-16">
       {/* Masthead Band */}
-      <section className="pt-4 pb-10 border-b border-border/80">
+      <section className="pt-2 sm:pt-4 pb-8 sm:pb-10 border-b border-border/80">
         <MonoEyebrow className="mb-3">A SELF-GROWING FIELD GUIDE</MonoEyebrow>
-        <h1 className="font-display text-[44px] sm:text-[56px] text-foreground tracking-tight leading-[1.1] mb-5 max-w-3xl">
+        <h1 className="font-display text-[36px] sm:text-[56px] text-foreground tracking-tight leading-[1.1] mb-4 sm:mb-5 max-w-3xl">
           Every language, in the field.
         </h1>
         <p className="text-[16px] sm:text-[18px] text-muted-foreground font-sans leading-relaxed max-w-2xl mb-8">
@@ -146,7 +146,7 @@ export function DiscoverPage({ onNavigate }) {
       <section id="specimens-index" className="space-y-6">
         <div>
           <MonoEyebrow className="mb-2">THE COMPLETE INDEX</MonoEyebrow>
-          <h2 className="font-display text-[36px] sm:text-[44px] text-foreground tracking-tight leading-tight mb-2">
+          <h2 className="font-display text-[28px] sm:text-[44px] text-foreground tracking-tight leading-tight mb-2">
             Specimens, newest and oldest.
           </h2>
           <p className="text-[14px] sm:text-[15px] text-muted-foreground font-sans max-w-2xl leading-relaxed">
@@ -159,7 +159,7 @@ export function DiscoverPage({ onNavigate }) {
         <div className="space-y-4 pt-2">
           <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3">
             {/* Search input with magnifying glass */}
-            <div className="relative min-w-[280px] max-w-md">
+            <div className="relative w-full min-w-0 lg:max-w-md">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
@@ -209,7 +209,7 @@ export function DiscoverPage({ onNavigate }) {
           </div>
 
           {/* Sub-bar: Count & Sort Toggles */}
-          <div className="flex items-center justify-between pt-3 pb-1 border-b border-border/80 font-mono text-[11px] sm:text-[12px]">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 pb-2 border-b border-border/80 font-mono text-[11px] sm:text-[12px]">
             <span className="text-muted-foreground tracking-wider uppercase">
               {loading
                 ? "LOOKING UP SPECIMENS..."
@@ -217,7 +217,7 @@ export function DiscoverPage({ onNavigate }) {
             </span>
 
             {/* Sort toggles */}
-            <div className="flex items-center gap-4 sm:gap-6">
+            <div className="flex flex-wrap items-center gap-3 sm:gap-6">
               <button
                 onClick={() => setSortBy("specimen")}
                 className={`uppercase tracking-wider transition-colors cursor-pointer ${

@@ -11,7 +11,7 @@ export function SyntaxChip({
   const isButton = typeof onClick === 'function';
   const Component = isButton ? 'button' : 'span';
 
-  const baseClasses = 'inline-flex items-center justify-center font-mono uppercase tracking-wider rounded-full transition-colors';
+  const baseClasses = 'inline-flex items-center justify-center whitespace-nowrap shrink-0 font-mono uppercase tracking-wider rounded-full transition-colors';
   const sizeClasses = size === 'sm'
     ? 'text-[10px] h-[22px] px-2'
     : 'text-[11px] h-[26px] px-2.5';

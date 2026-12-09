@@ -5,18 +5,15 @@ import {
   SEED_FACTS,
   SEED_GUIDELINES,
 } from "../data/seedData";
+import { isPocketBaseEnabled } from "./pb";
+import { pbApi } from "./pbApi";
+import { ApiError } from "./apiErrors";
+
+export { ApiError };
 
 const DB_KEY = "fieldguide.db";
 const TOKEN_KEY = "fieldguide.token";
 const HASH_SALT = "fieldguide_v1_salt_";
-
-export class ApiError extends Error {
-  constructor(status, detail) {
-    super(typeof detail === "string" ? detail : JSON.stringify(detail));
-    this.status = status;
-    this.detail = detail;
-  }
-}
 
 export const getToken = () => localStorage.getItem(TOKEN_KEY) || "";
 export const setToken = (token) =>
@@ -133,6 +130,9 @@ const genId = (prefix) =>
   crypto.randomUUID ? crypto.randomUUID() : `${prefix}-${Date.now()}`;
 
 export async function api(path, options = {}) {
+  if (isPocketBaseEnabled) {
+    return pbApi(path, options);
+  }
   const db = getDb();
   const user = getCurrentUser(db);
   const method = (options.method || "GET").toUpperCase();
@@ -437,7 +437,8 @@ export async function api(path, options = {}) {
   const detailMatch = pathname.match(/^\/api\/languages\/([^/]+)$/);
   if (detailMatch && method === "GET") {
     const language = db.languages.find(
-      (l) => l.slug === detailMatch[1].toLowerCase(),
+      (l) =>
+        l.slug === detailMatch[1].toLowerCase() || l.id === detailMatch[1],
     );
     if (!language) throw new ApiError(404, "Language specimen not found");
     const uid = user?.id;
@@ -533,6 +534,75 @@ export async function api(path, options = {}) {
     return { id, votes: item.votes.length, voted };
   }
 
+  // Get single entry (facts / guidelines)
+  const getMatch = pathname.match(/^\/api\/(facts|guidelines)\/([^/]+)$/);
+  if (getMatch && method === "GET") {
+    const [, type, id] = getMatch;
+    const item = db[type].find((x) => x.id === id);
+    if (!item) throw new ApiError(404, "Entry not found");
+    return { [type === "facts" ? "fact" : "guideline"]: item };
+  }
+
+  // Update entry (facts / guidelines)
+  const putMatch = pathname.match(/^\/api\/(facts|guidelines)\/([^/]+)$/);
+  if (putMatch && (method === "PUT" || method === "PATCH")) {
+    const u = requireAuth();
+    const [, type, id] = putMatch;
+    const item = db[type].find((x) => x.id === id);
+    if (!item) throw new ApiError(404, "Entry not found");
+    if (item.created_by !== u.id)
+      throw new ApiError(403, "Only the author can edit this entry");
+
+    if (type === "facts") {
+      if (body.text !== undefined) {
+        const text = (body.text || "").trim().slice(0, 1000);
+        if (text.length < 5)
+          throw new ApiError(400, "Note text must be at least 5 characters");
+        item.text = text;
+      }
+      if (body.languageSlug) {
+        const targetLang = db.languages.find(
+          (l) => l.slug === body.languageSlug.toLowerCase(),
+        );
+        if (targetLang) item.language_id = targetLang.id;
+      }
+      item.updated_at = new Date().toISOString();
+      saveDb(db);
+      return { fact: item };
+    } else {
+      if (body.title !== undefined) {
+        const title = (body.title || "").trim().slice(0, 120);
+        if (title.length < 3)
+          throw new ApiError(400, "Rule title must be at least 3 characters");
+        item.title = title;
+      }
+      if (body.body !== undefined) {
+        const glBody = (body.body || "").trim().slice(0, 3000);
+        if (glBody.length < 5)
+          throw new ApiError(400, "Rule body must be at least 5 characters");
+        item.body = glBody;
+      }
+      if (body.when_to_use !== undefined) {
+        item.when_to_use = (body.when_to_use || "").trim().slice(0, 500);
+      }
+      if (body.avoid !== undefined) {
+        item.avoid = (body.avoid || "").trim().slice(0, 500);
+      }
+      if (body.category !== undefined) {
+        item.category = (body.category || "Practical Guidelines").trim().slice(0, 60);
+      }
+      if (body.languageSlug) {
+        const targetLang = db.languages.find(
+          (l) => l.slug === body.languageSlug.toLowerCase(),
+        );
+        if (targetLang) item.language_id = targetLang.id;
+      }
+      item.updated_at = new Date().toISOString();
+      saveDb(db);
+      return { guideline: item };
+    }
+  }
+
   // Delete entry (facts / guidelines)
   const delMatch = pathname.match(/^\/api\/(facts|guidelines)\/([^/]+)$/);
   if (delMatch && method === "DELETE") {
@@ -543,6 +613,89 @@ export async function api(path, options = {}) {
     if (db[type][idx].created_by !== u.id)
       throw new ApiError(403, "Only the author can delete this entry");
     db[type].splice(idx, 1);
+    saveDb(db);
+    return { deleted: true };
+  }
+
+  // Update language specimen
+  const putLangMatch = pathname.match(/^\/api\/languages\/([^/]+)$/);
+  if (putLangMatch && (method === "PUT" || method === "PATCH")) {
+    const u = requireAuth();
+    const idOrSlug = putLangMatch[1];
+    const lang = db.languages.find(
+      (l) => l.id === idOrSlug || l.slug === idOrSlug.toLowerCase(),
+    );
+    if (!lang) throw new ApiError(404, "Language specimen not found");
+    if (lang.created_by !== u.id)
+      throw new ApiError(403, "Only the author can edit this entry");
+
+    if (body.name !== undefined) {
+      const name = (body.name || "").trim().slice(0, 60);
+      if (!name) throw new ApiError(400, "Language name is required.");
+      const newSlug = slugify(name);
+      if (
+        newSlug !== lang.slug &&
+        db.languages.some((l) => l.slug === newSlug && l.id !== lang.id)
+      ) {
+        throw new ApiError(400, `Specimen '${name}' already exists.`);
+      }
+      lang.name = name;
+      lang.slug = newSlug;
+    }
+
+    if (body.year !== undefined) {
+      const currentYear = new Date().getFullYear();
+      const parsedYear = parseInt(body.year, 10);
+      if (
+        Number.isFinite(parsedYear) &&
+        parsedYear >= 1940 &&
+        parsedYear <= currentYear + 2
+      ) {
+        lang.year = parsedYear;
+      }
+    }
+
+    if (body.tagline !== undefined) {
+      lang.tagline = (body.tagline || "").trim().slice(0, 200);
+    }
+    if (body.overview !== undefined) {
+      lang.overview = (body.overview || "").trim().slice(0, 5000);
+    }
+    if (body.paradigms !== undefined && Array.isArray(body.paradigms)) {
+      lang.paradigms = body.paradigms
+        .slice(0, 8)
+        .map((p) => String(p).trim().toLowerCase().slice(0, 30));
+    }
+    if (body.typing !== undefined) {
+      lang.typing = (body.typing || "").trim().slice(0, 60);
+    }
+    if (body.execution !== undefined) {
+      lang.execution = (body.execution || "").trim().slice(0, 60);
+    }
+    if (body.hello_world !== undefined) {
+      lang.hello_world = (body.hello_world || "").trim().slice(0, 4000);
+    }
+
+    lang.updated_at = new Date().toISOString();
+    saveDb(db);
+    return { language: lang };
+  }
+
+  // Delete language specimen
+  const delLangMatch = pathname.match(/^\/api\/languages\/([^/]+)$/);
+  if (delLangMatch && method === "DELETE") {
+    const u = requireAuth();
+    const idOrSlug = delLangMatch[1];
+    const idx = db.languages.findIndex(
+      (l) => l.id === idOrSlug || l.slug === idOrSlug.toLowerCase(),
+    );
+    if (idx === -1) throw new ApiError(404, "Language specimen not found");
+    if (db.languages[idx].created_by !== u.id)
+      throw new ApiError(403, "Only the author can delete this entry");
+    const langId = db.languages[idx].id;
+    db.languages.splice(idx, 1);
+    db.facts = db.facts.filter((f) => f.language_id !== langId);
+    db.guidelines = db.guidelines.filter((g) => g.language_id !== langId);
     saveDb(db);
     return { deleted: true };
   }

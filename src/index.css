@@ -3,6 +3,19 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light dark;
+  --scrollbar-thumb: hsl(var(--border));
+  --scrollbar-track: hsl(var(--background));
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
   --primary: 12 62% 44%;
   --primary-foreground: 40 40% 97%;
   --background: 42 40% 96.5%;
@@ -19,6 +32,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: 40 6.7% 8.8%;
   --foreground: 40 20% 95%;
   --card: 40 6% 12%;
@@ -26,6 +40,11 @@
   --muted: 40 6% 15%;
   --muted-foreground: 35 6% 65%;
   --border: 40 6% 20%;
+}
+
+* {
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
 }
 
 @layer utilities {
@@ -43,18 +62,24 @@
   border-top: 1px solid hsl(var(--border));
 }
 
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: hsl(var(--background));
-}
-::-webkit-scrollbar-thumb {
-  background: hsl(var(--border));
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: hsl(var(--muted-foreground));
+/* Legacy fallback for WebKit/Blink browsers without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: hsl(var(--background));
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground));
+  }
 }

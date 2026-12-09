@@ -5,6 +5,7 @@ import { MonoEyebrow } from '../components/guide/MonoEyebrow';
 import { NumberedEntry } from '../components/guide/NumberedEntry';
 import { Button } from '../components/ui/button';
 import { toast } from 'sonner';
+import { Pencil } from 'lucide-react';
 
 export function NotebookPage({ onNavigate }) {
   const { user } = useAuth();
@@ -65,10 +66,10 @@ export function NotebookPage({ onNavigate }) {
       {/* Header */}
       <div className="pb-6 border-b border-border/80">
         <MonoEyebrow className="mb-2">PERSONAL NOTEBOOK</MonoEyebrow>
-        <h1 className="font-display text-[36px] sm:text-[44px] text-foreground tracking-tight">
+        <h1 className="font-display text-[30px] sm:text-[44px] text-foreground tracking-tight">
           {user.name}’s Filed Entries
         </h1>
-        <p className="font-mono text-[12px] text-muted-foreground mt-1">
+        <p className="font-mono text-[11px] sm:text-[12px] text-muted-foreground mt-1 break-words">
           {user.email} · ALL ENTRIES ARE VERIFIABLE AND OWNER-EDITABLE
         </p>
       </div>
@@ -81,7 +82,7 @@ export function NotebookPage({ onNavigate }) {
         <div className="space-y-12">
           {/* Languages */}
           <section className="space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-[24px] text-foreground">
                 Specimens Filed ({data.languages.length})
               </h2>
@@ -100,15 +101,29 @@ export function NotebookPage({ onNavigate }) {
                   <div
                     key={l.id}
                     onClick={() => onNavigate(`/languages/${l.slug}`)}
-                    className="p-5 bg-card/60 border border-border/80 rounded-md hover:border-foreground/30 transition-colors cursor-pointer space-y-2"
+                    className="p-5 bg-card/60 border border-border/80 rounded-md hover:border-foreground/30 transition-colors cursor-pointer space-y-2 relative group"
                   >
                     <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
                       <span>NO. {String(l.specimen_no).padStart(3, '0')}</span>
                       <span>ERA {l.year}</span>
                     </div>
-                    <h3 className="font-display text-[22px] text-foreground">
-                      {l.name}
-                    </h3>
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-display text-[22px] text-foreground">
+                        {l.name}
+                      </h3>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onNavigate(`/contribute?editType=language&editId=${l.id}`);
+                        }}
+                        className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-muted-foreground hover:text-primary transition-colors border border-border rounded px-2 py-0.5 cursor-pointer"
+                        title="Edit specimen"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                    </div>
                     <p className="font-sans text-[13px] text-muted-foreground line-clamp-2">
                       {l.tagline || l.overview}
                     </p>
@@ -138,6 +153,8 @@ export function NotebookPage({ onNavigate }) {
                     author={user.name}
                     votes={f.votes}
                     voted={f.voted}
+                    canEdit={true}
+                    onEdit={() => onNavigate(`/contribute?editType=fact&editId=${f.id}`)}
                     canDelete={true}
                     onDelete={() => handleDelete('facts', f.id, 'field note')}
                   />
@@ -169,6 +186,8 @@ export function NotebookPage({ onNavigate }) {
                     author={user.name}
                     votes={g.votes}
                     voted={g.voted}
+                    canEdit={true}
+                    onEdit={() => onNavigate(`/contribute?editType=guideline&editId=${g.id}`)}
                     canDelete={true}
                     onDelete={() => handleDelete('guidelines', g.id, 'guideline')}
                   />

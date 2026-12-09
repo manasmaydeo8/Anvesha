@@ -45,16 +45,33 @@ function AppContent() {
   } else if (cleanPath === "/contribute") {
     const urlParams = new URLSearchParams(window.location.search);
     const typeParam = urlParams.get("type") || "language";
-    page = <ContributePage initialType={typeParam} onNavigate={navigate} />;
+    const editType = urlParams.get("editType") || urlParams.get("edit");
+    const editId = urlParams.get("editId") || urlParams.get("id");
+    page = (
+      <ContributePage
+        initialType={typeParam}
+        editType={editType}
+        editId={editId}
+        onNavigate={navigate}
+      />
+    );
   } else if (cleanPath === "/signin") {
     const urlParams = new URLSearchParams(window.location.search);
-    const nextUrl = urlParams.get("next") || "/contribute";
+    const rawNext = urlParams.get("next") || "/contribute";
+    const nextUrl =
+      rawNext.startsWith("/") && !rawNext.startsWith("//")
+        ? rawNext
+        : "/contribute";
     page = (
       <AuthPage initialMode="signin" nextUrl={nextUrl} onNavigate={navigate} />
     );
   } else if (cleanPath === "/signup") {
     const urlParams = new URLSearchParams(window.location.search);
-    const nextUrl = urlParams.get("next") || "/contribute";
+    const rawNext = urlParams.get("next") || "/contribute";
+    const nextUrl =
+      rawNext.startsWith("/") && !rawNext.startsWith("//")
+        ? rawNext
+        : "/contribute";
     page = (
       <AuthPage initialMode="signup" nextUrl={nextUrl} onNavigate={navigate} />
     );

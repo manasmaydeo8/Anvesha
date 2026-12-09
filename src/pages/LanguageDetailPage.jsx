@@ -7,7 +7,7 @@ import { NumberedEntry } from "../components/guide/NumberedEntry";
 import { DarkCodeBlock } from "../components/guide/DarkCodeBlock";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 
 export function LanguageDetailPage({ slug, onNavigate }) {
   const { user } = useAuth();
@@ -200,9 +200,55 @@ export function LanguageDetailPage({ slug, onNavigate }) {
               {language.seeded ? "CURATED" : "COMMUNITY VERIFIED"}
             </MonoEyebrow>
 
-            <h1 className="font-display text-[44px] sm:text-[48px] text-foreground tracking-tight leading-[1.1]">
-              {language.name}
-            </h1>
+            <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
+              <h1 className="font-display text-[34px] sm:text-[48px] text-foreground tracking-tight leading-[1.1]">
+                {language.name}
+              </h1>
+              {Boolean(user && user.id === language.created_by) && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate(
+                      `/contribute?editType=language&editId=${language.id}`,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 font-mono text-[11px] sm:text-[12px] uppercase tracking-wider text-primary border border-primary/40 hover:bg-primary/10 px-3 py-1.5 rounded transition-colors cursor-pointer shrink-0 mt-1"
+                >
+                  <Pencil className="w-3.5 h-3.5" />
+                  <span>Edit Specimen</span>
+                </button>
+              )}
+            </div>
+
+            {/* Mobile/Tablet Quick Jump & Actions (< xl) */}
+            <div className="flex xl:hidden flex-wrap items-center gap-2 pt-2 font-mono text-[11px]">
+              <a
+                href="#overview"
+                className="px-2.5 py-1 rounded border border-border bg-card/60 text-foreground/80 hover:text-primary"
+              >
+                01 Overview
+              </a>
+              {language.hello_world && (
+                <a
+                  href="#code"
+                  className="px-2.5 py-1 rounded border border-border bg-card/60 text-foreground/80 hover:text-primary"
+                >
+                  02 Code
+                </a>
+              )}
+              <a
+                href="#field-notes"
+                className="px-2.5 py-1 rounded border border-border bg-card/60 text-foreground/80 hover:text-primary"
+              >
+                03 Notes ({facts.length})
+              </a>
+              <a
+                href="#guidelines"
+                className="px-2.5 py-1 rounded border border-border bg-card/60 text-foreground/80 hover:text-primary"
+              >
+                04 Rules ({guidelines.length})
+              </a>
+            </div>
 
             {language.tagline && (
               <p className="font-sans text-[18px] text-muted-foreground leading-relaxed">
@@ -278,6 +324,12 @@ export function LanguageDetailPage({ slug, onNavigate }) {
                     votes={fact.votes}
                     voted={fact.voted}
                     onVote={() => handleVote("facts", fact.id)}
+                    canEdit={Boolean(user && user.id === fact.created_by)}
+                    onEdit={() =>
+                      onNavigate(
+                        `/contribute?editType=fact&editId=${fact.id}`,
+                      )
+                    }
                     canDelete={Boolean(user && user.id === fact.created_by)}
                     onDelete={() => handleDelete("facts", fact.id)}
                   />
@@ -325,6 +377,12 @@ export function LanguageDetailPage({ slug, onNavigate }) {
                     votes={gl.votes}
                     voted={gl.voted}
                     onVote={() => handleVote("guidelines", gl.id)}
+                    canEdit={Boolean(user && user.id === gl.created_by)}
+                    onEdit={() =>
+                      onNavigate(
+                        `/contribute?editType=guideline&editId=${gl.id}`,
+                      )
+                    }
                     canDelete={Boolean(user && user.id === gl.created_by)}
                     onDelete={() => handleDelete("guidelines", gl.id)}
                   />
@@ -413,7 +471,7 @@ export function LanguageDetailPage({ slug, onNavigate }) {
           }}
           className="fixed inset-0 z-50 bg-foreground/20 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer"
         >
-          <div className="bg-card border border-border rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl cursor-default">
+          <div className="bg-card border border-border rounded-lg max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-xl cursor-default">
             <h3
               id="fact-modal-title"
               className="font-display text-[20px] text-foreground"
@@ -458,7 +516,7 @@ export function LanguageDetailPage({ slug, onNavigate }) {
           }}
           className="fixed inset-0 z-50 bg-foreground/20 backdrop-blur-sm flex items-center justify-center p-4 cursor-pointer"
         >
-          <div className="bg-card border border-border rounded-lg max-w-lg w-full p-6 space-y-4 shadow-xl cursor-default">
+          <div className="bg-card border border-border rounded-lg max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 space-y-4 shadow-xl cursor-default">
             <h3
               id="gl-modal-title"
               className="font-display text-[20px] text-foreground"
@@ -500,7 +558,7 @@ export function LanguageDetailPage({ slug, onNavigate }) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-mono text-[10px] uppercase text-muted-foreground mb-1">
                     WHEN TO USE
